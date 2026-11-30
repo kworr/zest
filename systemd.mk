@@ -48,7 +48,7 @@ MOD:=	${SERVICE_MODULE}
 .			endif
 .		else
 ${LIST}_POSTFIX_${SERVICE_NAME:tu}:=	.pre.${SERVICE_TUPLE:[2]}
-.ORDER: ${SYSTEMD_SERVICE_PRE_${SERVICE_NAME:tu}} ${.OBJDIR}/systemd.reloaded
+${.OBJDIR}/systemd.reloaded: ${SYSTEMD_SERVICE_PRE_${SERVICE_NAME:tu}}
 .		endif
 # materializing service name, so that other services can depend on it
 ${LIST:C|ES|E|}_${SERVICE_NAME:tu}:=	${${LIST:C|ES|E|}_${SERVICE_NAME:tu}}
