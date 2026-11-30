@@ -56,15 +56,15 @@ ${LIST:C|ES|E|}_${SERVICE_NAME:tu}:=	${${LIST:C|ES|E|}_${SERVICE_NAME:tu}}
 # that class with other configuration files
 ${${LIST:C|ES|E|}_${SERVICE_NAME:tu}}: ${SERVICE_FILES} _mark_command
 .		for SERVICE_CMD in ${SERVICE_CMDS}
-	echo '\# ${SERVICE:C|:.*||}: [${SERVICE_CMD}]'
-	systemctl ${SERVICE_CMD} ${SERVICE:C|:.*||}
+	echo '# ${SERVICE:C|:.*||}: [${SERVICE_CMD}]'
+	systemctl ${SERVICE_CMD} ${SERVICE:C|:.*||} ; true # XXX Always ignored?
 .		endfor
 .	endfor
 .endfor
 
 # reloading systemctl if any files were changed
 ${.OBJDIR}/systemd.reloaded: ${SYSTEMD_FILES} _mark_command
-	echo '\# Reloading systemctl configuration…'
+	echo '# Reloading systemctl configuration…'
 	systemctl daemon-reload
 
 systemd: ${.OBJDIR}/systemd.reloaded
