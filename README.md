@@ -271,9 +271,11 @@ SYSTEMD_SERVICES_PRE+=  name:stop=1
 - The version is part of the marker name, so change it to force the PRE
   command to run again. A PRE entry without a version produces a marker
   ending in `.pre.` (empty suffix).
-- The order PRE → `daemon-reload` → POST is enforced with `.ORDER`, so it
-  applies only under `-j`, and only when `${.OBJDIR}/systemd.reloaded` is in
-  the graph (i.e. something depends on `systemd`).
+- The order PRE → `daemon-reload` → POST is enforced two ways. Each PRE
+  target is a prerequisite of `${.OBJDIR}/systemd.reloaded`, so PRE runs
+  before the reload in serial and `-j` builds alike, whenever something
+  depends on `systemd`. POST ordering uses `.ORDER`, which only applies
+  under `-j`.
 
 ## Module types
 

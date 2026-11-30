@@ -513,16 +513,26 @@ Both lists are processed by the same `.for` loop and distinguished by
 
 The names exported for consumers are `SYSTEMD_SERVICE_<NAME>` and
 `SYSTEMD_SERVICE_PRE_<NAME>`; the loop derives them from `${LIST}` with
-`:C|ES|E|` (strips the plural `S`) plus `:tu`. Ordering uses `.ORDER`,
-which bmake honours only under `-j`:
+`:C|ES|E|` (strips the plural `S`) plus `:tu`. Ordering is split between
+the two kinds:
 
-```
-.ORDER: ${SYSTEMD_SERVICE_PRE_<name>} ${.OBJDIR}/systemd.reloaded
-.ORDER: ${.OBJDIR}/systemd.reloaded ${SYSTEMD_SERVICE_<name>}
-```
+- Each PRE target is a real prerequisite of the reload marker:
 
-It takes effect only when `${.OBJDIR}/systemd.reloaded` is in the graph
-(pulled in by the `systemd` target).
+  ```
+  ${.OBJDIR}/systemd.reloaded: ${SYSTEMD_SERVICE_PRE_<name>}
+  ```
+
+  so the pre-reload commands run before `daemon-reload` in any mode,
+  including serial, whenever something pulls in `systemd`.
+- POST ordering is a `.ORDER`:
+
+  ```
+  .ORDER: ${.OBJDIR}/systemd.reloaded ${SYSTEMD_SERVICE_<name>}
+  ```
+
+  which bmake honours only under `-j` (man: "In parallel mode, the named
+  targets are made in sequence"), and only when
+  `${.OBJDIR}/systemd.reloaded` is in the graph.
 
 The marker path is assigned lazily (`=`) because it must read
 `${LIST}_POSTFIX_<NAME>`, which is set only in the PRE branch, further
