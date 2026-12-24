@@ -77,8 +77,9 @@ SUBDIR+=	user
 #### Global configuration
 # for `root` - add default modules and then include host config
 # also we are populating ${MYTAGS}
-.if empty(USER:Nroot) && empty(.TARGETS)
+.if empty(USER:Nroot) && (empty(.TARGETS) || exists(${.CURDIR}/_default.mk))
 NEW_DIRS+=	${NEWSYSLOG_DIR} ${SYSLOG_DIR}
+NAMED_SUBDIR:=	${SUBDIR}
 .	include "${.CURDIR}/_default.mk"
 .	for TAGLINE in ${TAGS}
 THIS_HOST:=	${TAGLINE:C|.*=||:S|,| |g:M${MYHOST}}
@@ -90,31 +91,57 @@ MYTAGS+=	${TAGLINE:C|=.*||}
 .	for TAG in ${MYTAGS}
 .		sinclude "${.CURDIR}/@${TAG}.mk"
 .	endfor
+# We acquired whole configuration, so now we force SUBDIR override
+.	if !empty(.TARGETS)
+SUBDIR:=	${NAMED_SUBDIR}
+.	endif
 .endif
 
 # now we are making SUBDIR empty for second pass, where modules can declare
 # depends, this time it's order is precious, as, for example, services should
 # populate variables before the module is referencing those targets
-UNORDERED_SUBDIR:=	${SUBDIR}
+PENDING:=	${SUBDIR:O:u}
+CONFIGURED:=
 SUBDIR:=
+FINAL_SUBDIR:=
 
 #### Per module configuration
 # import var defines, this is for crossdependencies, when some file is for other
 # service, and should be hadles correctly elsewhere
-.for MOD in ${UNORDERED_SUBDIR:O:u}
+.for PASS in 1 2 3 4 5 6 7 8 9 0
+SUBDIR:=
+.	for MOD in ${PENDING}
 MOD:=	${MOD} # for include visibility
-.	if exists(Mk/${MOD}.var.mk)
-.		include "Mk/${MOD}.var.mk"
-.	elif exists(${ZEST}/${MOD}.var.mk)
-.		include "${ZEST}/${MOD}.var.mk"
-.	endif
-.	-include "${.CURDIR}/${MOD}/_default.mk"
-.	-include "${.CURDIR}/${MOD}/_${MYHOST}.mk"
-.	for TAG in ${MYTAGS}
-.		-include "${.CURDIR}/${MOD}/@${TAG}.mk"
-.	endfor
+.		if empty(CONFIGURED:M${MOD})
+.			if exists(Mk/${MOD}.var.mk)
+.				include "Mk/${MOD}.var.mk"
+.			elif exists(${ZEST}/${MOD}.var.mk)
+.				include "${ZEST}/${MOD}.var.mk"
+.			endif
+.			-include "${.CURDIR}/${MOD}/_default.mk"
+.			-include "${.CURDIR}/${MOD}/_${MYHOST}.mk"
+.			for TAG in ${MYTAGS}
+.			-include "${.CURDIR}/${MOD}/@${TAG}.mk"
+.			endfor
 SUBDIR+=	${MOD}
+CONFIGURED+=	${MOD}
+.		endif
+.	endfor
+PENDING:=
+.	for MOD in ${SUBDIR:O:u}
+.		if empty(CONFIGURED:M${MOD})
+# not configured yet, remove from current pass, push to next pass
+SUBDIR:=	${SUBDIR:N${MOD}}
+PENDING+=	${MOD}
+.		endif
+.	endfor
+FINAL_SUBDIR:=	${SUBDIR} ${FINAL_SUBDIR}
 .endfor
+.if !empty(PENDING)
+.	error Module dependencies are nested too deep: ${PENDING}
+.endif
+
+SUBDIR:=	${FINAL_SUBDIR}
 
 # Now SUBDIR can refer to other modules twice, but we don't need to include
 # them more then once, and we olready have them in a working order, so we just
