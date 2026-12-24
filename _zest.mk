@@ -80,13 +80,13 @@ SUBDIR+=	user
 .if empty(USER:Nroot) && empty(.TARGETS)
 NEW_DIRS+=	${NEWSYSLOG_DIR} ${SYSLOG_DIR}
 .	include "${.CURDIR}/_default.mk"
-.		for TAGLINE in ${TAGS}
+.	for TAGLINE in ${TAGS}
 THIS_HOST:=	${TAGLINE:C|.*=||:S|,| |g:M${MYHOST}}
-.			if !empty(THIS_HOST)
+.		if !empty(THIS_HOST)
 MYTAGS+=	${TAGLINE:C|=.*||}
-.			endif
-.		endfor
-.		sinclude "${.CURDIR}/_${MYHOST}.mk"
+.		endif
+.	endfor
+.	sinclude "${.CURDIR}/_${MYHOST}.mk"
 .	for TAG in ${MYTAGS}
 .		sinclude "${.CURDIR}/@${TAG}.mk"
 .	endfor
