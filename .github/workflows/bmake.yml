@@ -1,8 +1,9 @@
 name: zest-ci
 on:
   push:
-    branches: [ master, release ]
+    branches: release
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,7 +11,6 @@ permissions:
 jobs:
   ubuntu:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || (github.head_ref != 'master' && github.head_ref != 'release')
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,7 +25,6 @@ jobs:
 
   freebsd:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || (github.head_ref != 'master' && github.head_ref != 'release')
     steps:
       - uses: actions/checkout@v7
         with:
